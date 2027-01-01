@@ -6,7 +6,7 @@ from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import UserCreationForm
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Avg, Count, Sum
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -24,6 +24,20 @@ from .models import (
 )
 
 
+def parse_seats(raw, rows, seats_per_row):
+    """Разбирает "1-2,1-3" в [(1, 2), (1, 3)] и не пропускает места, которых нет в зале."""
+    seats = set()
+    for item in raw.split(','):
+        try:
+            row, seat = (int(part) for part in item.split('-'))
+        except ValueError:
+            raise ValueError("Неверный формат места")
+        if not (1 <= row <= rows and 1 <= seat <= seats_per_row):
+            raise ValueError(f"Места {row}-{seat} нет в зале")
+        seats.add((row, seat))
+    return sorted(seats)
+
+
 def home_page(request):
     concerts = Concert.objects.all().order_by('date')
     movies = Movie.objects.all().annotate(rating_avg=Avg('reviews__rating'))
@@ -31,7 +45,7 @@ def home_page(request):
 
 
 def movie_detail(request, movie_id):
-    movie = Movie.objects.annotate(rating_avg=Avg('reviews__rating')).get(id=movie_id)
+    movie = get_object_or_404(Movie.objects.annotate(rating_avg=Avg('reviews__rating')), id=movie_id)
     sessions = Session.objects.filter(movie=movie, start_time__gte=timezone.now()).order_by('start_time')
     reviews = movie.reviews.all().order_by('-created_at')
 
@@ -66,25 +80,6 @@ def movie_detail(request, movie_id):
 @login_required(login_url='/login/')
 def seat_selection(request, session_id):
     session = get_object_or_404(Session, id=session_id)
-
-    if request.method == 'POST':
-        selected_seats_str = request.POST.get('selected_seats', '')
-        if selected_seats_str:
-            seats_list = selected_seats_str.split(',')
-            count = 0
-            for seat_data in seats_list:
-                try:
-                    row, seat = seat_data.split('-')
-                    if not Ticket.objects.filter(session=session, row_number=row, seat_number=seat).exists():
-                        Ticket.objects.create(session=session, row_number=row, seat_number=seat, user=request.user)
-                        count += 1
-                except ValueError:
-                    continue
-            if count > 0:
-                messages.success(request, f"Вы успешно забронировали {count} мест(а)!")
-            else:
-                messages.warning(request, "Места уже заняты.")
-            return redirect('profile')
 
     booked_tickets = Ticket.objects.filter(session=session)
     booked_seats = [f"{t.row_number}-{t.seat_number}" for t in booked_tickets]
@@ -150,7 +145,11 @@ def checkout(request, session_id):
     if not selected_seats:
         return redirect('seat_selection', session_id=session.id)
 
-    seats_list = selected_seats.split(',')
+    try:
+        seats_list = parse_seats(selected_seats, session.hall.rows, session.hall.seats_per_row)
+    except ValueError as e:
+        messages.error(request, str(e))
+        return redirect('seat_selection', session_id=session.id)
     total_price = len(seats_list) * session.price
     user_cards = request.user.payment_methods.all()
 
@@ -169,23 +168,22 @@ def checkout(request, session_id):
                         raise ValueError("Все поля карты должны быть заполнены")
                     if save_card:
                         PaymentMethod.objects.create(
-                            user=request.user, card_number=card_number,
+                            user=request.user, card_last4=card_number[-4:],
                             card_holder=card_holder, expiry_date=expiry,
                         )
-                for s in seats_list:
-                    row, seat = s.split('-')
-                    if Ticket.objects.filter(session=session, row_number=row, seat_number=seat).exists():
-                        messages.error(request, f"Место {s} уже занято!")
-                        return redirect('seat_selection', session_id=session.id)
+                for row, seat in seats_list:
                     Ticket.objects.create(session=session, row_number=row, seat_number=seat, user=request.user)
             messages.success(request, "Оплата прошла успешно! Приятного просмотра.")
             return redirect('profile')
+        except IntegrityError:
+            messages.error(request, "Одно из мест уже занято, выберите другое")
+            return redirect('seat_selection', session_id=session.id)
         except Exception as e:
             messages.error(request, f"Ошибка: {e}")
             return redirect(request.path + f"?seats={selected_seats}")
 
     return render(request, 'checkout.html', {
-        'session': session, 'seats': seats_list,
+        'session': session, 'seats': [f"{r}-{n}" for r, n in seats_list],
         'total_price': total_price, 'user_cards': user_cards,
     })
 
@@ -193,7 +191,7 @@ def checkout(request, session_id):
 def movie_catalog(request):
     search_query = request.GET.get('search', '').strip()
     genre_filter = request.GET.get('genre', '')
-    movies = Movie.objects.all()
+    movies = Movie.objects.annotate(rating_avg=Avg('reviews__rating'))
     if genre_filter:
         movies = movies.filter(genres__name=genre_filter)
     if search_query:
@@ -221,14 +219,11 @@ def about_page(request):
     return render(request, 'about.html')
 
 
-def contacts_page(request):
-    return render(request, 'contacts.html')
-
-
 def concert_seat_selection(request, concert_id):
     concert = get_object_or_404(Concert, id=concert_id)
     if not concert.hall:
-        return render(request, 'error.html', {'message': 'Зал не привязан'})
+        messages.error(request, "Для концерта ещё не выбран зал")
+        return redirect('concert_catalog')
     booked_tickets = ConcertTicket.objects.filter(concert=concert)
     booked_seats = [f"{t.row_number}-{t.seat_number}" for t in booked_tickets]
     return render(request, 'concert_seats.html', {
@@ -242,43 +237,32 @@ def concert_seat_selection(request, concert_id):
 @login_required
 def concert_payment(request, concert_id):
     concert = get_object_or_404(Concert, id=concert_id)
+    data = request.POST if request.method == 'POST' else request.GET
+    seats_str = data.get('seats', '').strip()
 
-    if request.method == 'GET':
-        seats_str = request.GET.get('seats', '').strip()
-        if not seats_str:
-            messages.error(request, "Вы не выбрали место!")
-            return redirect('concert_seat_selection', concert_id=concert_id)
+    if not concert.hall or not seats_str:
+        messages.error(request, "Вы не выбрали место!")
+        return redirect('concert_seat_selection', concert_id=concert_id)
+    try:
+        seats_list = parse_seats(seats_str, concert.hall.rows_count, concert.hall.seats_per_row)
+    except ValueError as e:
+        messages.error(request, str(e))
+        return redirect('concert_seat_selection', concert_id=concert_id)
 
-        seats_list = [s.strip() for s in seats_str.split(',') if s.strip()]
-        total_price = concert.price * len(seats_list)
-
+    if request.method != 'POST':
         return render(request, 'concert_payment.html', {
             'concert': concert,
-            'seats': seats_list,
+            'seats': [f"{r}-{n}" for r, n in seats_list],
             'seats_str': seats_str,
-            'total_price': total_price,
+            'total_price': concert.price * len(seats_list),
             'user_cards': request.user.payment_methods.all(),
         })
 
-    # POST
-    seats_str = request.POST.get('seats', '').strip()
-    if not seats_str:
-        messages.error(request, "Данные о местах потеряны. Попробуйте снова.")
-        return redirect('concert_seat_selection', concert_id=concert_id)
-
-    seats_list = [s.strip() for s in seats_str.split(',') if s.strip()]
     card_id = request.POST.get('selected_card')
     save_card = request.POST.get('save_card') == 'on'
 
     try:
         with transaction.atomic():
-            # Сначала проверяем все места
-            for seat_data in seats_list:
-                row, seat = seat_data.split('-')
-                if ConcertTicket.objects.filter(concert=concert, row_number=row, seat_number=seat).exists():
-                    messages.error(request, f"Место {seat_data} уже занято!")
-                    return redirect('concert_seat_selection', concert_id=concert_id)
-
             # Обрабатываем карту
             if card_id and card_id != 'new':
                 get_object_or_404(PaymentMethod, id=card_id, user=request.user)
@@ -290,13 +274,12 @@ def concert_payment(request, concert_id):
                     raise ValueError("Все поля карты должны быть заполнены")
                 if save_card:
                     PaymentMethod.objects.create(
-                        user=request.user, card_number=card_number,
+                        user=request.user, card_last4=card_number[-4:],
                         card_holder=card_holder, expiry_date=expiry,
                     )
 
             # Создаём билеты
-            for seat_data in seats_list:
-                row, seat = seat_data.split('-')
+            for row, seat in seats_list:
                 ConcertTicket.objects.create(
                     concert=concert, user=request.user,
                     row_number=row, seat_number=seat,
@@ -305,11 +288,15 @@ def concert_payment(request, concert_id):
         messages.success(request, f"Оплата прошла успешно! Куплено билетов: {len(seats_list)}.")
         return redirect('profile')
 
+    except IntegrityError:
+        messages.error(request, "Одно из мест уже занято, выберите другое")
+        return redirect('concert_seat_selection', concert_id=concert_id)
     except Exception as e:
         messages.error(request, f"Ошибка: {e}")
         return redirect(f"/concert/{concert_id}/payment/?seats={seats_str}")
 
 
+@login_required
 def download_ticket_pdf(request, ticket_id):
     ticket = get_object_or_404(Ticket, id=ticket_id, user=request.user)
     response = HttpResponse(content_type='application/pdf')
@@ -382,6 +369,7 @@ def download_ticket_pdf(request, ticket_id):
 
 
 
+@login_required
 def download_concert_ticket_pdf(request, ticket_id):
     ticket = get_object_or_404(ConcertTicket, id=ticket_id, user=request.user)
     response = HttpResponse(content_type='application/pdf')

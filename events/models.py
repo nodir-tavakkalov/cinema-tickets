@@ -71,6 +71,9 @@ class Ticket(models.Model):
     class Meta:
         verbose_name = "Билет"
         verbose_name_plural = "Билеты"
+        constraints = [
+            models.UniqueConstraint(fields=["session", "row_number", "seat_number"], name="unique_session_seat"),
+        ]
 
 
 class PaymentMethod(models.Model):
@@ -80,13 +83,13 @@ class PaymentMethod(models.Model):
         related_name='payment_methods',
         verbose_name="Пользователь"
     )
-    card_number = models.CharField(max_length=16, verbose_name="Номер карты")
+    card_last4 = models.CharField(max_length=4, verbose_name="Последние 4 цифры карты")
     card_holder = models.CharField(max_length=100, verbose_name="Владелец карты")
     expiry_date = models.CharField(max_length=5, verbose_name="Срок действия")
     is_default = models.BooleanField(default=False, verbose_name="Основная карта")
 
     def masked_number(self):
-        return f"**** **** **** {self.card_number[-4:]}"
+        return f"**** **** **** {self.card_last4}"
 
     def __str__(self):
         return f"{self.card_holder} | {self.masked_number()}"
@@ -164,3 +167,6 @@ class ConcertTicket(models.Model):
     class Meta:
         verbose_name = "Билет на концерт"
         verbose_name_plural = "Билеты на концерты"
+        constraints = [
+            models.UniqueConstraint(fields=["concert", "row_number", "seat_number"], name="unique_concert_seat"),
+        ]

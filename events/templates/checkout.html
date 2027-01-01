@@ -172,7 +172,7 @@
                             <option value="new">+ Новая карта</option>
                             {% for card in user_cards %}
                                 <option value="{{ card.id }}" 
-                                        data-number="{{ card.card_number }}" 
+                                        data-number="{{ card.masked_number }}" 
                                         data-holder="{{ card.card_holder }}" 
                                         data-expiry="{{ card.expiry_date }}">
                                     {{ card.masked_number }}
@@ -244,7 +244,7 @@
             
             // Заполняем визуал данными из базы
             let rawNum = opt.dataset.number;
-            displayNum.textContent = rawNum.match(/.{1,4}/g).join(' ');
+            displayNum.textContent = rawNum;
             displayHolder.textContent = opt.dataset.holder;
             displayExpiry.textContent = opt.dataset.expiry;
 

@@ -24,7 +24,6 @@ urlpatterns = [
     path('logout/', auth_views.LogoutView.as_view(next_page='home'), name='logout'),
     path('concerts/', views.concert_catalog, name='concert_catalog'),
     path('about/', views.about_page, name='about'),
-    path('contacts/', views.contacts_page, name='contacts'),
     path('download-ticket/<int:ticket_id>/', views.download_ticket_pdf, name='download_ticket_pdf'),
     path('concert/<int:concert_id>/seats/', views.concert_seat_selection, name='concert_seat_selection'),
     path('concert/<int:concert_id>/payment/', views.concert_payment, name='concert_payment'),

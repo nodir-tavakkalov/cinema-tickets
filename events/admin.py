@@ -134,8 +134,8 @@ class CinemaHallAdmin(admin.ModelAdmin):
 @admin.register(PaymentMethod)
 class PaymentMethodAdmin(admin.ModelAdmin):
     list_display = ('user', 'card_holder', 'get_card_masked')
-    readonly_fields = ('card_number',)
-    search_fields = ('card_holder', 'user__username', 'card_number')
+    readonly_fields = ('card_last4',)
+    search_fields = ('card_holder', 'user__username', 'card_last4')
 
     def get_card_masked(self, obj):
         return obj.masked_number()
