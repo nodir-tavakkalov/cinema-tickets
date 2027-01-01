@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body { font-family: sans-serif; }
+        .header { color: #e8192c; font-size: 20px; border-bottom: 2px solid #eee; padding-bottom: 10px; }
+        .content { margin-top: 20px; font-size: 14px; }
+        .row { margin-bottom: 8px; }
+        .bold { font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="header">ЭЛЕКТРОННЫЙ БИЛЕТ #{{ ticket.id }}</div>
+    <div class="content">
+        <div class="row"><span class="bold">Фильм:</span> {{ ticket.session.movie.title }}</div>
+        <div class="row"><span class="bold">Сеанс:</span> {{ ticket.session.start_time|date:"d.m.Y H:i" }}</div>
+        <div class="row"><span class="bold">Зал:</span> {{ ticket.session.hall.name }}</div>
+        <div class="row"><span class="bold">Место:</span> Ряд {{ ticket.row_number }}, Место {{ ticket.seat_number }}</div>
+    </div>
+</body>
+</html>

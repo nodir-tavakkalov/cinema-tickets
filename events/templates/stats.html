@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container mt-5">
+    <h2 class="mb-4">Статистика продаж по сеансам</h2>
+    
+    <!-- Скрытые элементы для передачи данных в JS -->
+    <div id="chartData" 
+         data-labels='{{ labels|safe }}' 
+         data-sales='{{ data|safe }}' 
+         data-revenue='{{ revenue|safe }}'>
+    </div>
+
+    <div class="card shadow-sm p-4">
+        <canvas id="salesChart" width="400" height="200"></canvas>
+    </div>
+</div>
+
+<!-- Подключаем Chart.js и наш файл -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="{% static 'js/sales_charts.js' %}"></script>
+{% endblock %}

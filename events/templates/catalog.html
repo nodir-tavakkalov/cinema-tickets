@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Каталог фильмов — AFISHA</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Manrope:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+
+    <style>
+        :root {
+            --red: #e8192c;
+            --red-dark: #b5121f;
+            --dark: #0a0a0f;
+            --dark-2: #12121a;
+            --dark-3: #1c1c28;
+            --card-bg: #16161f;
+            --text: #f0f0f5;
+            --text-muted: #7a7a96;
+            --border: rgba(255,255,255,0.07);
+            --gold: #f5c842;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Manrope', sans-serif;
+            background: var(--dark);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        /* ── NAVBAR ── */
+        .navbar {
+            background: rgba(10,10,15,0.85) !important;
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border);
+            padding: 14px 0;
+        }
+        .navbar-brand {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 1.8rem;
+            letter-spacing: 2px;
+            color: var(--text) !important;
+        }
+        .navbar-brand span { color: var(--red); }
+        .btn-nav-outline {
+            border: 1px solid var(--border);
+            color: var(--text);
+            border-radius: 8px;
+            padding: 7px 18px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            transition: all 0.2s;
+            background: transparent;
+            text-decoration: none;
+            display: inline-block;
+        }
+        .btn-nav-outline:hover { background: var(--dark-3); color: var(--text); border-color: rgba(255,255,255,0.2); }
+        .btn-nav-red {
+            background: var(--red);
+            color: #fff;
+            border-radius: 8px;
+            padding: 7px 18px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            border: none;
+            transition: all 0.2s;
+            text-decoration: none;
+            display: inline-block;
+        }
+        .btn-nav-red:hover { background: var(--red-dark); color: #fff; }
+        .nav-link {
+            color: var(--text-muted) !important;
+            font-weight: 600;
+            font-size: 0.85rem;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            transition: color 0.2s;
+        }
+        .nav-link:hover { color: var(--text) !important; }
+        .user-greeting { font-size: 0.82rem; color: var(--text-muted); }
+        .user-greeting strong { color: var(--text); }
+
+        /* ── PAGE HEADER ── */
+        .page-header {
+            background: var(--dark-2);
+            border-bottom: 1px solid var(--border);
+            padding: 48px 0 40px;
+        }
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-decoration: none;
+            margin-bottom: 20px;
+            transition: color 0.2s;
+        }
+        .back-link:hover { color: var(--text); }
+        .page-label {
+            font-size: 0.72rem;
+            color: var(--red);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+        .page-title {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 3.5rem;
+            letter-spacing: 1px;
+            color: var(--text);
+            line-height: 1;
+        }
+
+        /* ── SEARCH FORM ── */
+        .search-section {
+            padding: 32px 0;
+            border-bottom: 1px solid var(--border);
+            background: var(--dark-2);
+        }
+        .search-input-wrapper {
+            position: relative;
+        }
+        .search-input-wrapper i {
+            position: absolute;
+            left: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            z-index: 2;
+        }
+        .search-input {
+            background: var(--dark-3);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 12px 16px 12px 44px;
+            color: var(--text);
+            font-family: 'Manrope', sans-serif;
+            font-size: 0.9rem;
+            width: 100%;
+            transition: all 0.2s;
+        }
+        .search-input::placeholder { color: var(--text-muted); }
+        .search-input:focus {
+            outline: none;
+            border-color: rgba(232,25,44,0.4);
+            background: var(--dark-3);
+            color: var(--text);
+            box-shadow: 0 0 0 3px rgba(232,25,44,0.08);
+        }
+        .genre-select {
+            background: var(--dark-3);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 12px 16px;
+            color: var(--text);
+            font-family: 'Manrope', sans-serif;
+            font-size: 0.9rem;
+            width: 100%;
+            transition: all 0.2s;
+            cursor: pointer;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%237a7a96' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M2 5l6 6 6-6'/%3e%3c/svg%3e");
+            background-repeat: no-repeat;
+            background-position: right 14px center;
+            background-size: 12px;
+        }
+        .genre-select:focus {
+            outline: none;
+            border-color: rgba(232,25,44,0.4);
+            box-shadow: 0 0 0 3px rgba(232,25,44,0.08);
+        }
+        .genre-select option { background: var(--dark-3); color: var(--text); }
+        .btn-search {
+            background: var(--red);
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            padding: 12px 28px;
+            font-weight: 700;
+            font-size: 0.9rem;
+            font-family: 'Manrope', sans-serif;
+            width: 100%;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+        .btn-search:hover { background: var(--red-dark); transform: translateY(-1px); }
+
+        /* ── RESULTS INFO ── */
+        .results-info {
+            padding: 24px 0 0;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+        .results-info strong { color: var(--text); }
+
+        /* ── MOVIE CARDS ── */
+        .movies-grid { padding: 32px 0 70px; }
+
+        .movie-card {
+            background: var(--card-bg);
+            border-radius: 14px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+            transition: all 0.35s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            text-decoration: none;
+            display: block;
+            height: 100%;
+        }
+        .movie-card:hover {
+            transform: translateY(-8px);
+            border-color: rgba(255,255,255,0.15);
+            box-shadow: 0 24px 60px rgba(0,0,0,0.5);
+        }
+        .movie-poster {
+            position: relative;
+            overflow: hidden;
+        }
+        .movie-poster img {
+            width: 100%;
+            height: 360px;
+            object-fit: cover;
+            display: block;
+            transition: transform 0.5s ease;
+        }
+        .movie-card:hover .movie-poster img { transform: scale(1.06); }
+        .movie-poster-empty {
+            height: 360px;
+            background: var(--dark-3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-muted);
+            font-size: 2.5rem;
+        }
+        .movie-rating {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            background: rgba(10,10,15,0.85);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(245,200,66,0.4);
+            border-radius: 8px;
+            padding: 4px 10px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: var(--gold);
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .movie-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to top, rgba(10,10,15,0.9) 0%, transparent 50%);
+            opacity: 0;
+            transition: opacity 0.3s;
+            display: flex;
+            align-items: flex-end;
+            padding: 20px;
+        }
+        .movie-card:hover .movie-overlay { opacity: 1; }
+        .movie-overlay-btn {
+            width: 100%;
+            background: var(--red);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            padding: 10px;
+            font-weight: 700;
+            font-size: 0.85rem;
+            letter-spacing: 0.5px;
+            font-family: 'Manrope', sans-serif;
+        }
+        .movie-info { padding: 16px; }
+        .movie-title {
+            font-weight: 700;
+            font-size: 0.95rem;
+            color: var(--text);
+            margin-bottom: 6px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .movie-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .movie-genre { font-size: 0.78rem; color: var(--text-muted); }
+
+        /* ── EMPTY STATE ── */
+        .empty-state {
+            text-align: center;
+            padding: 80px 20px;
+            color: var(--text-muted);
+        }
+        .empty-state i { font-size: 4rem; opacity: 0.2; display: block; margin-bottom: 16px; }
+        .empty-state h4 { color: var(--text); font-weight: 700; margin-bottom: 8px; }
+        .empty-state p { font-size: 0.9rem; margin-bottom: 24px; }
+        .btn-reset {
+            display: inline-block;
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            border-radius: 8px;
+            padding: 8px 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-decoration: none;
+            transition: all 0.2s;
+        }
+        .btn-reset:hover { border-color: rgba(255,255,255,0.2); color: var(--text); }
+
+        /* ── FOOTER ── */
+        footer {
+            background: var(--dark-2);
+            border-top: 1px solid var(--border);
+            padding: 30px 0;
+        }
+        .footer-copy { font-size: 0.78rem; color: var(--text-muted); }
+        .footer-brand {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 1.4rem;
+            letter-spacing: 2px;
+            color: var(--text);
+        }
+        .footer-brand span { color: var(--red); }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--dark); }
+        ::-webkit-scrollbar-thumb { background: var(--dark-3); border-radius: 3px; }
+    </style>
+
+</head>
+<body>
+
+    <!-- NAVBAR -->
+    <nav class="navbar navbar-expand-lg sticky-top">
+        <div class="container">
+            <a class="navbar-brand" href="/">AFISHA<span>.</span></a>
+
+            <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto ms-4 align-items-center gap-1">
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'catalog' %}"><i class="bi bi-film me-1"></i>Кино</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'concert_catalog' %}"><i class="bi bi-music-note-beamed me-1"></i>Концерты</a>
+                    </li>
+                </ul>
+                <ul class="navbar-nav ms-auto align-items-center gap-2">
+                    {% if user.is_authenticated %}
+                        <li class="nav-item user-greeting">Привет, <strong>{{ user.username }}</strong></li>
+                        <li class="nav-item"><a class="btn-nav-outline" href="{% url 'profile' %}"><i class="bi bi-ticket-perforated me-1"></i>Мои билеты</a></li>
+                        <li class="nav-item">
+                            <form action="{% url 'logout' %}" method="post" class="d-inline">
+                                {% csrf_token %}
+                                <button type="submit" class="btn-nav-outline" style="cursor:pointer;"><i class="bi bi-box-arrow-right"></i></button>
+                            </form>
+                        </li>
+                    {% else %}
+                        <li class="nav-item"><a class="btn-nav-outline" href="{% url 'login' %}">Войти</a></li>
+                        <li class="nav-item"><a class="btn-nav-red" href="{% url 'signup' %}">Регистрация</a></li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- PAGE HEADER -->
+    <div class="page-header">
+        <div class="container">
+            <a href="{% url 'home' %}" class="back-link">
+                <i class="bi bi-arrow-left"></i> На главную
+            </a>
+            <div class="page-label">Полная коллекция</div>
+            <div class="page-title">Все фильмы</div>
+        </div>
+    </div>
+
+    <!-- SEARCH -->
+    <div class="search-section">
+        <div class="container">
+            <form method="get">
+                <div class="row g-3 align-items-center">
+                    <div class="col-md-6">
+                        <div class="search-input-wrapper">
+                            <i class="bi bi-search"></i>
+                            <input type="text" name="search" class="search-input"
+                                   placeholder="Название фильма..." value="{{ search_query }}">
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <select name="genre" class="genre-select">
+                            <option value="">Все жанры</option>
+                            {% for genre in genres %}
+                                <option value="{{ genre }}" {% if genre == genre_filter %}selected{% endif %}>{{ genre }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <button type="submit" class="btn-search">
+                            <i class="bi bi-funnel me-1"></i>Найти
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MOVIES GRID -->
+    <div class="container">
+        <div class="results-info">
+            {% if movies %}
+                Найдено: <strong>{{ movies|length }} фильм{{ movies|length|pluralize:",,ов" }}</strong>
+                {% if search_query %} по запросу «<strong>{{ search_query }}</strong>»{% endif %}
+                {% if genre_filter %} в жанре «<strong>{{ genre_filter }}</strong>»{% endif %}
+            {% endif %}
+        </div>
+
+        <div class="movies-grid">
+            <div class="row g-4">
+                {% for movie in movies %}
+                <div class="col-xl-3 col-lg-4 col-md-6">
+                    <a href="{% url 'movie_detail' movie.id %}" class="movie-card">
+                        <div class="movie-poster">
+                            {% if movie.poster %}
+                                <img src="{{ movie.poster.url }}" alt="{{ movie.title }}">
+                            {% else %}
+                                <div class="movie-poster-empty"><i class="bi bi-camera-reels"></i></div>
+                            {% endif %}
+                            <div class="movie-rating">
+                                <i class="bi bi-star-fill"></i>
+                                {{ movie.rating_avg|floatformat:1|default:"0.0" }}
+                            </div>
+                            <div class="movie-overlay">
+                                <button class="movie-overlay-btn">Купить билет <i class="bi bi-arrow-right ms-1"></i></button>
+                            </div>
+                        </div>
+                        <div class="movie-info">
+                            <div class="movie-title" title="{{ movie.title }}">{{ movie.title }}</div>
+                            <div class="movie-meta">
+                                <span class="movie-genre">
+                                    {% if movie.genres.all %}
+                                        {% for g in movie.genres.all %}{{ g.name }}{% if not forloop.last %}, {% endif %}{% endfor %}
+                                    {% else %}
+                                        {{ movie.genres.name|default:"Без жанра" }}
+                                    {% endif %}
+                                </span>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+                {% empty %}
+                <div class="col-12">
+                    <div class="empty-state">
+                        <i class="bi bi-emoji-frown"></i>
+                        <h4>Ничего не найдено</h4>
+                        <p>По вашему запросу фильмов не найдено. Попробуйте другой запрос или сбросьте фильтры.</p>
+                        <a href="{% url 'catalog' %}" class="btn-reset">Сбросить фильтры</a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer>
+        <div class="container d-flex justify-content-between align-items-center flex-wrap gap-3">
+            <div class="footer-brand">AFISHA<span>.</span></div>
+            <div class="footer-copy">© 2026 Afisha Clone. Все права защищены.</div>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

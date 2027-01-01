@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Оплата — AFISHA</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <style>
+        :root {
+            --red: #e8192c;
+            --red-glow: rgba(232, 25, 44, 0.5);
+            --dark-bg: #0f0f14; 
+            --card-bg: #1a1a24; 
+            --input-bg: #22222e; 
+            --text: #ffffff;
+            --text-muted: #b0b0c0;
+            --border: rgba(255, 255, 255, 0.15);
+        }
+
+        body {
+            font-family: 'Manrope', sans-serif;
+            background-color: var(--dark-bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-image: linear-gradient(var(--border) 1px, transparent 1px), 
+                              linear-gradient(90deg, var(--border) 1px, transparent 1px);
+            background-size: 50px 50px;
+            z-index: -1;
+            opacity: 0.2;
+        }
+
+        .payment-card-visual {
+            background: linear-gradient(135deg, #232336 0%, #11111d 100%);
+            border-radius: 20px;
+            padding: 25px;
+            border: 1px solid rgba(255,255,255,0.2);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.6);
+            margin-bottom: -50px;
+            z-index: 2;
+            max-width: 380px;
+            margin-left: auto;
+            margin-right: auto;
+            transition: transform 0.3s ease;
+        }
+
+        .checkout-box {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 30px;
+            padding: 80px 35px 35px 35px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.4);
+            z-index: 1;
+        }
+
+        .order-summary {
+            background: rgba(255,255,255,0.05);
+            border-radius: 15px;
+            padding: 18px;
+            margin-bottom: 25px;
+            border-left: 4px solid var(--red);
+        }
+
+        .form-label {
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            margin-bottom: 8px;
+        }
+
+        .form-control {
+            background: var(--input-bg) !important;
+            border: 1px solid var(--border) !important;
+            color: white !important;
+            border-radius: 12px !important;
+            padding: 12px 15px;
+            transition: all 0.3s ease;
+        }
+
+        .form-control:focus {
+            background: #2a2a3a !important;
+            border-color: var(--red) !important;
+            box-shadow: 0 0 15px var(--red-glow) !important;
+            outline: none;
+        }
+
+        .btn-pay {
+            background: var(--red);
+            border: none;
+            padding: 15px;
+            font-weight: 800;
+            font-size: 1.1rem;
+            border-radius: 15px;
+            transition: 0.3s;
+            color: white;
+            width: 100%;
+            margin-top: 10px;
+            letter-spacing: 1px;
+        }
+
+        .btn-pay:hover {
+            background: #ff1f33;
+            transform: scale(1.02);
+            box-shadow: 0 8px 20px var(--red-glow);
+        }
+
+        .hover-white:hover {
+            color: white !important;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-6 col-lg-5">
+            
+            <!-- Визуальная карточка -->
+            <div class="payment-card-visual">
+                <div class="d-flex justify-content-between mb-4">
+                    <div style="width: 45px; height: 30px; background: #c0c0c0; border-radius: 5px; opacity: 0.8;"></div>
+                    <span style="font-family: 'Bebas Neue'; font-size: 1.5rem; opacity: 0.5;">BANK</span>
+                </div>
+                <div id="display-number" style="font-family: 'Courier New'; font-size: 1.2rem; letter-spacing: 2px; margin-bottom: 20px;">
+                    •••• •••• •••• ••••
+                </div>
+                <div class="d-flex justify-content-between small text-uppercase opacity-50">
+                    <div class="d-flex flex-column">
+                        <span style="font-size: 10px;">Card Holder</span>
+                        <span id="display-holder">—</span>
+                    </div>
+                    <div class="d-flex flex-column text-end">
+                        <span style="font-size: 10px;">Exp Date</span>
+                        <span id="display-expiry">—/—</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Форма -->
+            <div class="checkout-box">
+                <h3 class="text-center mb-4" style="font-family: 'Bebas Neue'; letter-spacing: 2px;">ПОДТВЕРЖДЕНИЕ</h3>
+                
+                <div class="order-summary">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted small">Билеты на:</span>
+                        <span class="fw-bold text-truncate ms-3">{{ session.movie.title }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span class="text-muted small">К оплате:</span>
+                        <span class="fw-bold" style="color: var(--red);">{{ total_price }} сум</span>
+                    </div>
+                </div>
+
+                <form method="POST" id="payment-form">
+                    {% csrf_token %}
+                    
+                    <!-- Выбор сохраненной карты -->
+                    <div class="mb-4">
+                        <label class="form-label">Способ оплаты</label>
+                        <select name="selected_card" id="card-selector" class="form-control">
+                            <option value="new">+ Новая карта</option>
+                            {% for card in user_cards %}
+                                <option value="{{ card.id }}" 
+                                        data-number="{{ card.card_number }}" 
+                                        data-holder="{{ card.card_holder }}" 
+                                        data-expiry="{{ card.expiry_date }}">
+                                    {{ card.masked_number }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- Поля для новой карты -->
+                    <div id="new-card-fields">
+                        <div class="mb-3">
+                            <label class="form-label">Номер карты</label>
+                            <input type="text" name="card_number" id="card_number" 
+                                   class="form-control" placeholder="0000 0000 0000 0000" 
+                                   inputmode="numeric" maxlength="19">
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-7">
+                                <label class="form-label">Имя на карте</label>
+                                <input type="text" name="card_holder" id="card_holder" 
+                                       class="form-control" placeholder="IVAN IVANOV">
+                            </div>
+                            <div class="col-5">
+                                <label class="form-label">Срок</label>
+                                <input type="text" name="expiry" id="expiry" 
+                                       class="form-control" placeholder="MM/YY" maxlength="5">
+                            </div>
+                        </div>
+
+                        <div class="mb-4 form-check">
+                            <input type="checkbox" name="save_card" class="form-check-input" id="saveCheck" checked>
+                            <label class="form-check-label small text-muted" for="saveCheck" style="cursor:pointer;">Запомнить эту карту</label>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-pay">ОПЛАТИТЬ</button>
+                    
+                    <div class="text-center mt-3">
+                        <a href="{% url 'seat_selection' session.id %}" class="text-muted small text-decoration-none hover-white">
+                            Вернуться назад
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const cardSelector = document.getElementById('card-selector');
+    const newCardFields = document.getElementById('new-card-fields');
+    
+    // Поля ввода
+    const cardInput = document.getElementById('card_number');
+    const holderInput = document.getElementById('card_holder');
+    const expiryInput = document.getElementById('expiry');
+
+    // Элементы на визуальной карте
+    const displayNum = document.getElementById('display-number');
+    const displayHolder = document.getElementById('display-holder');
+    const displayExpiry = document.getElementById('display-expiry');
+
+    // Переключение между картами
+    cardSelector.addEventListener('change', function() {
+        if (this.value !== 'new') {
+            const opt = this.options[this.selectedIndex];
+            newCardFields.style.display = 'none';
+            
+            // Заполняем визуал данными из базы
+            let rawNum = opt.dataset.number;
+            displayNum.textContent = rawNum.match(/.{1,4}/g).join(' ');
+            displayHolder.textContent = opt.dataset.holder;
+            displayExpiry.textContent = opt.dataset.expiry;
+
+            // Убираем обязательность полей
+            cardInput.required = false;
+            holderInput.required = false;
+            expiryInput.required = false;
+        } else {
+            newCardFields.style.display = 'block';
+            resetInputs();
+        }
+    });
+
+    function resetInputs() {
+        cardInput.value = '';
+        holderInput.value = '';
+        expiryInput.value = '';
+        displayNum.textContent = '•••• •••• •••• ••••';
+        displayHolder.textContent = '—';
+        displayExpiry.textContent = '—/—';
+        
+        cardInput.required = true;
+        holderInput.required = true;
+        expiryInput.required = true;
+    }
+
+    // --- Твои маски (оставил как были, они идеальны) ---
+
+    cardInput.addEventListener('input', (e) => {
+        let value = e.target.value.replace(/\D/g, '');
+        let formatted = value.match(/.{1,4}/g)?.join(' ') || '';
+        e.target.value = formatted;
+        displayNum.textContent = formatted || '•••• •••• •••• ••••';
+    });
+
+    expiryInput.addEventListener('input', (e) => {
+        let value = e.target.value.replace(/\D/g, '');
+        if (value.length > 2) {
+            value = value.substring(0, 2) + '/' + value.substring(2, 4);
+        }
+        e.target.value = value;
+        displayExpiry.textContent = value || '—/—';
+    });
+
+    holderInput.addEventListener('input', (e) => {
+        e.target.value = e.target.value.toUpperCase().replace(/[^A-Z\s]/g, '');
+        displayHolder.textContent = e.target.value || '—';
+    });
+
+    // Инициализация при загрузке
+    if(cardSelector.value === 'new') resetInputs();
+</script>
+
+</body>
+</html>

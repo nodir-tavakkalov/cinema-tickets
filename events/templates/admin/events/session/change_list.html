@@ -1,0 +1,138 @@
+{% extends "admin/change_list.html" %}
+{% load static %}
+
+{% block content %}
+
+<div style="background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%); padding: 24px; margin: 10px 0 20px 0; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.3);">
+  
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
+    <h3 style="color: #fff; margin: 0; font-size: 18px;">📊 Аналитика сеансов</h3>
+    
+    <!-- Переключатель метрики -->
+    <div style="display: flex; gap: 8px;">
+      <button onclick="switchMetric('tickets')" id="btn-tickets"
+        style="padding: 6px 14px; border-radius: 20px; border: none; cursor: pointer; background: #e94560; color: white; font-weight: bold;">
+        🎟 Билеты
+      </button>
+      <button onclick="switchMetric('revenue')" id="btn-revenue"
+        style="padding: 6px 14px; border-radius: 20px; border: 2px solid #e94560; cursor: pointer; background: transparent; color: #e94560; font-weight: bold;">
+        💰 Выручка
+      </button>
+    </div>
+
+    <!-- Фильтр по датам -->
+    <div style="display: flex; gap: 8px; align-items: center;">
+      <input type="date" id="date-from" style="padding: 6px 10px; border-radius: 8px; border: none; background: rgba(255,255,255,0.1); color: white; cursor: pointer;">
+      <span style="color: #aaa;">—</span>
+      <input type="date" id="date-to" style="padding: 6px 10px; border-radius: 8px; border: none; background: rgba(255,255,255,0.1); color: white; cursor: pointer;">
+      <button onclick="applyFilter()" style="padding: 6px 14px; border-radius: 8px; border: none; background: #0f3460; color: white; cursor: pointer;">Применить</button>
+      <button onclick="resetFilter()" style="padding: 6px 14px; border-radius: 8px; border: none; background: rgba(255,255,255,0.1); color: white; cursor: pointer;">Сброс</button>
+    </div>
+  </div>
+
+  <canvas id="sessionChart" style="max-height: 350px;"></canvas>
+</div>
+
+{{ block.super }}
+
+<script src="{% static 'js/chart.min.js' %}"></script>
+<script>
+  const allLabels = {{ chart_labels|safe }};
+  const allTickets = {{ chart_data|safe }};
+  const allRevenue = {{ chart_revenue|safe }};
+  const allDates = {{ chart_dates|safe }};
+
+  let currentMetric = 'tickets';
+  let chart;
+
+  function buildChart(labels, tickets, revenue) {
+    const isTickets = currentMetric === 'tickets';
+    const data = isTickets ? tickets : revenue;
+    const color = isTickets ? '233, 69, 96' : '82, 196, 26';
+    const label = isTickets ? 'Продано билетов' : 'Выручка (сум)';
+
+    if (chart) chart.destroy();
+
+    const ctx = document.getElementById('sessionChart').getContext('2d');
+    chart = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: labels,
+        datasets: [{
+          label: label,
+          data: data,
+          backgroundColor: `rgba(${color}, 0.7)`,
+          borderColor: `rgba(${color}, 1)`,
+          borderWidth: 2,
+          borderRadius: 6,
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: {
+            labels: { color: '#fff' }
+          },
+          tooltip: {
+            callbacks: {
+              label: function(context) {
+                const val = context.raw;
+                return currentMetric === 'revenue' ? `${val.toLocaleString()} сум` : `${val} билетов`;
+              }
+            }
+          }
+        },
+        scales: {
+          x: {
+            ticks: { color: '#aaa', maxRotation: 30 },
+            grid: { color: 'rgba(255,255,255,0.05)' }
+          },
+          y: {
+            beginAtZero: true,
+            ticks: { color: '#aaa' },
+            grid: { color: 'rgba(255,255,255,0.1)' }
+          }
+        }
+      }
+    });
+  }
+
+  function switchMetric(metric) {
+    currentMetric = metric;
+    document.getElementById('btn-tickets').style.background = metric === 'tickets' ? '#e94560' : 'transparent';
+    document.getElementById('btn-tickets').style.border = metric === 'tickets' ? 'none' : '2px solid #e94560';
+    document.getElementById('btn-revenue').style.background = metric === 'revenue' ? '#52c41a' : 'transparent';
+    document.getElementById('btn-revenue').style.border = metric === 'revenue' ? 'none' : '2px solid #52c41a';
+    document.getElementById('btn-revenue').style.color = metric === 'revenue' ? 'white' : '#52c41a';
+    applyFilter();
+  }
+
+  function applyFilter() {
+    const from = document.getElementById('date-from').value;
+    const to = document.getElementById('date-to').value;
+
+    let filteredLabels = [], filteredTickets = [], filteredRevenue = [];
+
+    allDates.forEach((date, i) => {
+      if ((!from || date >= from) && (!to || date <= to)) {
+        filteredLabels.push(allLabels[i]);
+        filteredTickets.push(allTickets[i]);
+        filteredRevenue.push(allRevenue[i]);
+      }
+    });
+
+    buildChart(filteredLabels, filteredTickets, filteredRevenue);
+  }
+
+  function resetFilter() {
+    document.getElementById('date-from').value = '';
+    document.getElementById('date-to').value = '';
+    buildChart(allLabels, allTickets, allRevenue);
+  }
+
+  document.addEventListener('DOMContentLoaded', function() {
+    buildChart(allLabels, allTickets, allRevenue);
+  });
+</script>
+
+{% endblock %}
